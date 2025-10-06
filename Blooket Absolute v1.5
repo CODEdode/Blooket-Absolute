@@ -1,0 +1,313 @@
+(function() {
+  const existing = document.getElementById('blooket-absolute-root');
+  if (existing) existing.remove();
+
+  const root = document.createElement('div');
+  root.id = 'blooket-absolute-root';
+  document.body.appendChild(root);
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #blur-overlay {
+      position: fixed; inset: 0;
+      backdrop-filter: blur(8px);
+      background: rgba(0,0,0,0.22);
+      z-index: 9998;
+      opacity: 1;
+      transition: opacity 0.18s ease;
+    }
+    #blur-overlay.hidden { opacity: 0; pointer-events: none; }
+
+    #custom-gui-wrapper {
+      position: fixed;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(1);
+      width: 812px; height: 512px;
+      padding: 6px;
+      border-radius: 31px;
+      background: linear-gradient(270deg, red, orange, yellow, green, cyan, blue, violet, red);
+      background-size: 800% 800%;
+      animation: rainbow 6s linear infinite;
+      z-index: 9999;
+      transition: transform 0.18s cubic-bezier(.2,.9,.2,1), opacity 0.18s;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 1;
+    }
+    #custom-gui-wrapper.hidden { transform: translate(-50%, -50%) scale(0.86); opacity: 0; pointer-events: none; }
+
+    #custom-gui {
+      width: 800px; height: 500px;
+      border-radius: 25px;
+      background: #141414;
+      color: #fff;
+      box-shadow: 0 0 25px rgba(0,0,0,0.6);
+      display:flex; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding-top: 80px;
+      font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial;
+      position: relative;
+    }
+
+    .title-container { position: relative; display: inline-block; }
+
+    .rainbow-text {
+      font-size: 64px; font-weight: 700; line-height: 1; margin: 0; padding: 0;
+      background: linear-gradient(270deg, red, orange, yellow, green, cyan, blue, violet, red);
+      background-size: 800% 800%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: rainbow 6s linear infinite;
+      text-align: center;
+    }
+
+    .version {
+      position: absolute; top: -4px; right: -40px;
+      font-size: 20px; font-weight: 600;
+      background: linear-gradient(270deg, red, orange, yellow, green, cyan, blue, violet, red);
+      background-size: 800% 800%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: rainbow 6s linear infinite;
+    }
+
+    .subtitle {
+      font-size: 22px; font-weight: 600; color: #fff; margin-top: 5px;
+      text-align: center;
+    }
+
+    .menu-buttons {
+      display: flex; justify-content: center; align-items: center; margin-top: 50px; gap: 70px;
+    }
+
+    .menu-button {
+      display: flex; flex-direction: column; align-items: center; cursor: pointer;
+      user-select: none;
+      font-size: 28px;
+      color: white;
+    }
+
+    .menu-button:hover { transform: scale(1.05); transition: transform .12s ease; }
+
+    .subpage {
+      display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+      width: 100%; padding-top: 100px;
+    }
+
+    .back-button {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      color: white;
+      background: transparent;
+      border-radius: 10px;
+      border: 2px solid white;
+      padding: 6px 12px;
+      z-index: 11;
+      user-select: none;
+    }
+
+    #subpage-content {
+      margin-top: 0px; /* moved higher */
+      color:#fff;
+      font-size:20px;
+      text-align:center;
+      line-height:1.5;
+    }
+
+    /* Notification (injected) */
+    #inject-notification {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 10001;
+      padding: 4px;
+      border-radius: 18px;
+      background: linear-gradient(270deg, red, orange, yellow, green, cyan, blue, violet, red);
+      background-size: 200% 200%;
+      animation: rainbowBorder 4s linear infinite;
+      transform: translateX(120%);
+      opacity: 0;
+      transition: transform 0.5s cubic-bezier(.2,.9,.2,1), opacity 0.5s ease;
+      pointer-events: auto;
+    }
+    #inject-notification.show {
+      transform: translateX(0);
+      opacity: 1;
+    }
+    #inject-notification .inner {
+      background: black;
+      border-radius: 14px;
+      padding: 14px 18px;
+      min-width: 260px;
+      color: white;
+      text-align: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+    #inject-notification .inner h2 { margin: 0 0 6px 0; font-size: 18px; font-weight: 700; }
+    #inject-notification .inner p { margin: 0 0 10px 0; font-size: 13px; color: #ddd; }
+    #inject-notification .inner button {
+      padding: 8px 14px; border-radius: 10px; border: 2px solid white;
+      background: transparent; color: white; cursor: pointer; font-weight: 700;
+    }
+
+    @keyframes rainbow {
+      0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; }
+    }
+    @keyframes rainbowBorder {
+      0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; }
+    }
+  `;
+  root.appendChild(style);
+
+  // blur overlay
+  const blurOverlay = document.createElement('div');
+  blurOverlay.id = 'blur-overlay';
+  root.appendChild(blurOverlay);
+
+  // wrapper & GUI
+  const wrapper = document.createElement('div');
+  wrapper.id = 'custom-gui-wrapper';
+
+  const gui = document.createElement('div');
+  gui.id = 'custom-gui';
+  gui.innerHTML = `
+    <div class="title-container">
+      <h1 class="rainbow-text" id="main-title">Blooket Absolute</h1>
+      <span class="version" id="version">v1.5</span>
+    </div>
+    <div class="subtitle" id="subtitle">A Blooket Utility Menu</div>
+
+    <div class="menu-buttons">
+      <div class="menu-button" data-page="Modules">Modules</div>
+      <div class="menu-button" data-page="Settings">Settings</div>
+      <div class="menu-button" data-page="About">About</div>
+    </div>
+
+    <div class="subpage" id="subpage">
+      <button class="back-button" id="back-btn">Back</button>
+      <div id="subpage-content"></div>
+    </div>
+  `;
+
+  wrapper.appendChild(gui);
+  root.appendChild(wrapper);
+
+  // --- ADD: notification element (was missing) ---
+  const notification = document.createElement('div');
+  notification.id = 'inject-notification';
+  notification.innerHTML = `
+    <div class="inner">
+      <h2>Blooket Absolute v1.5 Injected!</h2>
+      <p>Press Insert to toggle the GUI</p>
+      <button id="notif-ok-btn">OK</button>
+    </div>
+  `;
+  document.body.appendChild(notification);
+
+  // show notification (slide in)
+  setTimeout(() => notification.classList.add('show'), 120);
+  const notifBtn = document.getElementById('notif-ok-btn');
+  notifBtn.addEventListener('click', () => {
+    notification.classList.remove('show');
+    setTimeout(() => { if (notification && notification.parentNode) notification.parentNode.removeChild(notification); }, 520);
+  });
+  // --- end notification addition ---
+
+  // menu logic
+  const menuButtons = gui.querySelectorAll('.menu-button');
+  const subpage = gui.querySelector('#subpage');
+  const subpageContent = gui.querySelector('#subpage-content');
+  const backBtn = gui.querySelector('#back-btn');
+  const buttonsContainer = gui.querySelector('.menu-buttons');
+  const mainTitle = gui.querySelector('#main-title');
+  const subtitle = gui.querySelector('#subtitle');
+  const version = gui.querySelector('#version');
+
+  const subtitles = {
+    "Modules": "Utilities to use in-game",
+    "Settings": "Customizations and Controls",
+    "About": "Information and Credits",
+    "Main": "A Blooket Utility Menu"
+  };
+
+  menuButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const page = btn.getAttribute('data-page');
+      buttonsContainer.style.display = 'none';
+      subpage.style.display = 'flex';
+      mainTitle.textContent = page;
+      subtitle.textContent = subtitles[page];
+      version.style.display = 'none';
+
+      if (page === "About") {
+        subpageContent.innerHTML = `
+          Blooket Absolute v1.5<br><br>
+          Developed by Levi<br><br>
+          Youtube: <a href="https://www.youtube.com/@persons-person" target="_blank" style="color:white; text-decoration:underline;">https://www.youtube.com/@persons-person</a><br><br>
+          um yeah super cool thing
+        `;
+      } else {
+        subpageContent.textContent = page + " Page";
+      }
+    });
+  });
+
+  backBtn.addEventListener('click', () => {
+    subpage.style.display = 'none';
+    buttonsContainer.style.display = 'flex';
+    mainTitle.textContent = "Blooket Absolute";
+    subtitle.textContent = subtitles["Main"];
+    version.style.display = 'inline';
+    subpageContent.innerHTML = '';
+  });
+
+  // show/hide and keybind
+  let visible = true;
+  let lastToggleAt = 0;
+
+  function showGUI() {
+    visible = true;
+    blurOverlay.style.display = 'block';
+    requestAnimationFrame(() => blurOverlay.classList.remove('hidden'));
+    wrapper.classList.remove('hidden');
+  }
+
+  function hideGUI() {
+    visible = false;
+    wrapper.classList.add('hidden');
+    blurOverlay.classList.add('hidden');
+    setTimeout(() => {
+      if (blurOverlay.classList.contains('hidden')) blurOverlay.style.display = 'none';
+    }, 200);
+  }
+
+  function onKey(e) {
+    const active = document.activeElement;
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable)) return;
+    const isInsert = e.key === 'Insert' || e.code === 'Insert' || e.keyCode === 45;
+    if (!isInsert) return;
+
+    const now = Date.now();
+    if (now - lastToggleAt < 120) return;
+    lastToggleAt = now;
+
+    e.preventDefault();
+    if (visible) hideGUI();
+    else showGUI();
+  }
+  window.addEventListener('keydown', onKey, true);
+
+  showGUI();
+
+  window.__removeBlooketAbsolute = function() {
+    window.removeEventListener('keydown', onKey, true);
+    const el = document.getElementById('blooket-absolute-root');
+    if (el) el.remove();
+    const notif = document.getElementById('inject-notification');
+    if (notif) notif.remove();
+    delete window.__removeBlooketAbsolute;
+    console.log('Blooket Absolute removed.');
+  };
+
+  console.log('Blooket Absolute injected — press Insert to toggle.');
+})();
